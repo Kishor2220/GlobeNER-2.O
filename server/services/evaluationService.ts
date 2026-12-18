@@ -67,7 +67,7 @@ export class EvaluationService {
             }
             confidenceBins[bin as keyof typeof confidenceBins].correct++;
           } else {
-            fp++; // Misclassification
+            fp++; fn++; // A wrong label also misses the expected class.
             if (confusionMatrix[exp.label] && confusionMatrix[exp.label][p.label] !== undefined) {
               confusionMatrix[exp.label][p.label]++;
             }
@@ -110,12 +110,13 @@ export class EvaluationService {
 
     return {
       metrics: {
+        documents: dataset.length, falsePositives: fp,
         precision,
         recall,
         f1,
         totalInferenceTime,
         avgInferenceTime: totalInferenceTime / dataset.length,
-        throughput: dataset.length / (totalInferenceTime / 1000),
+        throughput: dataset.length / (Math.max(1, totalInferenceTime) / 1000),
         memoryUsedMB: Math.max(0, memoryUsedMB)
       },
       calibration,

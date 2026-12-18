@@ -32,8 +32,9 @@ export function Sidebar({ activeTab, setActiveTab }: SidebarProps) {
     { id: "batch", label: "Batch Upload", icon: UploadCloud, description: "Process multiple files" },
     { id: "analytics", label: "Analytics", icon: BarChart3, description: "View intelligence insights" },
     { id: "graph", label: "Knowledge Graph", icon: Share2, description: "Explore entity relationships" },
+    { id: "reliability", label: "Evaluation", icon: Zap, description: "Check sample predictions" },
     { id: "docs", label: "API Docs", icon: FileJson, description: "System integration guide" },
-    { id: "settings", label: "Settings", icon: Settings, description: "Configure system parameters" },
+    { id: "settings", label: "System status", icon: Settings, description: "Local services and storage" },
   ];
 
   return (

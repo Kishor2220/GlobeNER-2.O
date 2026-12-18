@@ -36,6 +36,7 @@ export class NERService {
       const modelPromise = (async () => {
         try {
           const classifier = await ModelService.getInstance();
+          if (!classifier) return [];
           const modelOutput = await classifier(normalizedText, {
             aggregation_strategy: 'simple',
             ignore_labels: ['O']
@@ -58,7 +59,7 @@ export class NERService {
 
       // Inference timeout from config
       const timeoutPromise = new Promise<any[]>((_, reject) => 
-        setTimeout(() => reject(new Error("Model inference timeout")), CONFIG.MODEL.INFERENCE_TIMEOUT_MS)
+        setTimeout(() => reject(new Error("Model inference timeout")), CONFIG.MODEL.INFERENCE_TIMEOUT_MS).unref()
       );
 
       // Wait for both to complete or timeout
@@ -165,7 +166,8 @@ export class NERService {
       const entityType = token.entity.replace(/^[BI]-/, '');
       const isStart = token.entity.startsWith('B-');
       
-      if (currentEntity && (isStart || currentEntity.label !== entityType)) {
+      if (currentEntity && (isStart || currentEntity.label !== entityType ||
+          token.index !== currentEntity.tokens.at(-1).index + 1)) {
         // Push previous entity
         aggregated.push(currentEntity);
         currentEntity = null;
@@ -177,8 +179,8 @@ export class NERService {
           text: token.word,
           label: entityType,
           confidence: token.score,
-          start: null,
-          end: null,
+          start: -1,
+          end: -1,
           tokens: [token]
         };
       } else if (currentEntity && currentEntity.label === entityType) {

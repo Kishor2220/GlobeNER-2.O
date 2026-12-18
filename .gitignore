@@ -6,3 +6,11 @@ coverage/
 *.log
 .env*
 !.env.example
+
+*.db
+*.db-*
+*.sqlite*
+*.onnx
+*.download-*
+models/Xenova/
+.testenv/

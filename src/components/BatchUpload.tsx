@@ -48,12 +48,12 @@ export function BatchUpload() {
     
     try {
       const health = await axios.get("/health", { timeout: 30000 });
-      if (health.data.status !== "ok") {
+      if (health.data.status !== "healthy") {
         throw new Error("System is not healthy");
       }
     } catch (err) {
       setIsProcessing(false);
-      alert("System is currently unavailable. Please try again later.");
+      alert("Model or database unavailable. Check /health and run npm run download:model if needed.");
       return;
     }
 
@@ -70,7 +70,7 @@ export function BatchUpload() {
           timeout: 30000 // 30 seconds timeout
         });
         
-        console.log(`[BatchUpload] API Response for ${file.name}:`, response.data);
+
         newResults.push(response.data || {
           fileName: file.name,
           status: "error",

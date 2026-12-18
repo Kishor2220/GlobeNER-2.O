@@ -1,18 +1,18 @@
 /**
  * Centralized Configuration for GlobeNER 2.0
  */
-import path from 'path';
+import 'dotenv/config';
 
 export const CONFIG = {
-  PORT: 3000,
-  NODE_ENV: process.env.NODE_ENV || 'development',
+  PORT: Number(process.env.PORT || 3000),
+  NODE_ENV: process.argv.includes('--production') ? 'production' : process.env.NODE_ENV || 'development',
   VERSION: '2.0.0',
   DATABASE: {
-    PATH: 'globerner_v2.db'
+    PATH: process.env.DB_PATH || 'globerner_v2.db'
   },
   MODEL: {
     NAME: 'Xenova/bert-base-NER',
-    CACHE_DIR: 'models',
+    CACHE_DIR: 'local_models',
     TIMEOUT_MS: 30000,
     INFERENCE_TIMEOUT_MS: 10000
   },

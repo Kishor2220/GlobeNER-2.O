@@ -18,8 +18,8 @@ import { cn } from "../../lib/utils";
 
 export function LoginPage() {
   const { login } = useAuth();
-  const [email, setEmail] = React.useState("");
-  const [password, setPassword] = React.useState("");
+  const [email, setEmail] = React.useState("admin@globerner.int");
+  const [password, setPassword] = React.useState("admin123");
   const [showPassword, setShowPassword] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -130,10 +130,10 @@ export function LoginPage() {
             <div className="mb-10">
               <div className="flex items-center gap-2 mb-2">
                 <Shield className="h-5 w-5 text-indigo-400" />
-                <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-[0.3em]">Security Protocol</span>
+                <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-[0.3em]">Local demonstration</span>
               </div>
-              <h2 className="text-3xl font-bold tracking-tight text-white uppercase">Admin Access</h2>
-              <p className="text-zinc-500 text-sm mt-2">Enter your credentials to access the bureau.</p>
+              <h2 className="text-3xl font-bold tracking-tight text-white uppercase">Demo access</h2>
+              <p className="text-zinc-500 text-sm mt-2">Use the prefilled sample account. The login is simulated. Text and results are stored in local SQLite.</p>
             </div>
 
             <form onSubmit={handleLogin} className="space-y-6">
@@ -154,7 +154,7 @@ export function LoginPage() {
               <div className="space-y-2">
                 <div className="flex justify-between items-center px-1">
                   <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Access Key</label>
-                  <button type="button" className="text-[10px] font-bold text-indigo-400/60 hover:text-indigo-400 uppercase tracking-widest transition-colors">Forgot Key?</button>
+                  <button type="button" onClick={() => {setEmail("admin@globerner.int"); setPassword("admin123")}} className="text-[10px] font-bold text-indigo-400/60 hover:text-indigo-400 uppercase tracking-widest transition-colors">Reset demo fields</button>
                 </div>
                 <div className="relative group">
                   <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-600 group-focus-within:text-indigo-400 transition-colors" />
@@ -195,7 +195,7 @@ export function LoginPage() {
                   <Loader2 className="h-5 w-5 animate-spin" />
                 ) : (
                   <div className="flex items-center gap-3">
-                    <span>Initialize Access</span>
+                    <span>Open demo</span>
                     <ArrowRight className="h-4 w-4" />
                   </div>
                 )}
@@ -204,7 +204,7 @@ export function LoginPage() {
 
             <div className="mt-10 pt-8 border-t border-white/5 flex items-center justify-center gap-3">
               <ShieldCheck className="h-4 w-4 text-emerald-500" />
-              <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-[0.2em]">Secure Intelligence Access</span>
+              <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-[0.2em]">Local demo · use sample data only</span>
             </div>
           </div>
         </motion.div>

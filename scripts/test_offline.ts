@@ -1,5 +1,6 @@
-import { NERService } from "../server/services/nerService";
-import { ModelService } from "../server/services/modelService";
+process.env.DB_PATH = ":memory:";
+const { NERService } = await import("../server/services/nerService");
+const { ModelService } = await import("../server/services/modelService");
 
 async function test() {
   console.log("Starting Offline Inference Test...");
@@ -41,3 +42,4 @@ async function test() {
 }
 
 test();
+export {};

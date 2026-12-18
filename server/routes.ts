@@ -14,12 +14,15 @@ import { logger } from "./logger";
 import { CONFIG } from "./config";
 import path from "path";
 
+import { EvaluationService } from "./services/evaluationService";
+import { healthService } from "./services/healthService";
+import { RegexService } from "./services/regexService";
 const router = express.Router();
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({ storage: multer.memoryStorage(), limits: {fileSize: CONFIG.API.MAX_FILE_SIZE_MB * 1024 * 1024} });
 
 router.get("/health", (req, res) => {
   res.json({ 
-    status: "ok", 
+    ...healthService.getHealth(),
     version: CONFIG.VERSION,
     capabilities: ["Offline NER", "Batch", "FileProcessing", "Analytics", "KnowledgeGraph"]
   });
@@ -27,7 +30,7 @@ router.get("/health", (req, res) => {
 
 router.post("/extract-entities", async (req, res) => {
   const { text, threshold = 0.5 } = req.body;
-  if (!text) return res.status(400).json({ error: "Text is required" });
+  if (typeof text !== "string" || !text.trim()) return res.status(400).json({ error: "Text is required" });
   
   logger.info(`Extracting entities from text (${text.length} chars)`, 'API');
   try {
@@ -35,7 +38,7 @@ router.post("/extract-entities", async (req, res) => {
     MemoryService.record(entities, "direct_api_request");
     const stmt = db.prepare("INSERT INTO analysis_history (text, entities, source_type) VALUES (?, ?, ?)");
     stmt.run(text, JSON.stringify(entities), "direct_api");
-    res.json({ entities, text });
+    res.json({ entities, text: RegexService.normalizeText(text) });
   } catch (error: any) {
     logger.error("Extraction failed", "API", error);
     res.status(500).json({ error: error.message });
@@ -44,7 +47,7 @@ router.post("/extract-entities", async (req, res) => {
 
 router.post("/batch-extract", async (req, res) => {
   const { texts, threshold = 0.5 } = req.body;
-  if (!Array.isArray(texts)) return res.status(400).json({ error: "Texts must be an array" });
+  if (!Array.isArray(texts) || !texts.length || texts.some(t => typeof t !== "string" || !t.trim())) return res.status(400).json({ error: "Texts must be an array" });
   
   if (texts.length > CONFIG.API.BATCH_LIMIT) {
     return res.status(400).json({ error: `Batch size exceeds limit of ${CONFIG.API.BATCH_LIMIT}` });
@@ -59,7 +62,7 @@ router.post("/batch-extract", async (req, res) => {
         MemoryService.record(entities, `batch_item_${results.length + 1}`);
         const stmt = db.prepare("INSERT INTO analysis_history (text, entities, source_type) VALUES (?, ?, ?)");
         stmt.run(text, JSON.stringify(entities), "batch_api");
-        results.push({ text, entities, status: "success" });
+        results.push({ text: RegexService.normalizeText(text), entities, status: "success" });
       } catch (err: any) {
         results.push({ text, status: "error", error: err.message });
       }
@@ -83,7 +86,7 @@ router.post("/upload", upload.single("file"), async (req: any, res) => {
     let entities: any[] = [];
 
     if (ext === ".csv") {
-      const rows = await FileService.parseCSV(req.file.buffer);
+      const rows = (await FileService.parseCSV(req.file.buffer)).map(t=>RegexService.normalizeText(t));
       extractedText = rows.join("\n");
       let currentOffset = 0;
       for (const rowText of rows) {
@@ -96,6 +99,7 @@ router.post("/upload", upload.single("file"), async (req: any, res) => {
     } else if (ext === ".json") {
       const json = JSON.parse(req.file.buffer.toString());
       const texts = Array.isArray(json) ? json.map(item => typeof item === 'string' ? item : JSON.stringify(item)) : [JSON.stringify(json)];
+      for (let i=0; i<texts.length; i++) texts[i]=RegexService.normalizeText(texts[i]);
       extractedText = texts.join("\n");
       let currentOffset = 0;
       for (const rowText of texts) {
@@ -107,6 +111,7 @@ router.post("/upload", upload.single("file"), async (req: any, res) => {
       }
     } else {
       extractedText = ext === ".pdf" ? await FileService.parsePDF(req.file.buffer) : await FileService.parseText(req.file.buffer);
+      extractedText = RegexService.normalizeText(extractedText);
       entities = await NERService.extract(extractedText, threshold);
     }
 
@@ -192,29 +197,42 @@ router.get("/analytics", (req, res) => {
   }
 });
 
-// Placeholder routes for frontend compatibility
 router.get("/alerts", (req, res) => {
-  res.json([]);
+  res.json(AlertService.getRecentAlerts(20, String(req.query.severity || "ALL")));
 });
 
 router.get("/behavior", (req, res) => {
-  res.json({
-    scores: [],
-    anomalies: [],
-    summary: "Behavioral analysis placeholder"
-  });
+  BehaviorService.computeBehaviorScores();
+  res.json(BehaviorService.getBehavioralAnalysis());
+});
+
+router.post("/evaluate", async (_req, res, next) => {
+  if (healthService.getHealth().services.model !== "OK") {
+    return res.status(503).json({ error: "Wait for the model or run npm run download:model." });
+  }
+  try {
+    const samples = [
+      { text: "Apple Inc. opened a store in Mumbai.", expectedEntities: [
+        {text:"Apple Inc",label:"ORG"}, {text:"Mumbai",label:"LOC"}] },
+      { text: "Barack Obama visited Berlin.", expectedEntities: [
+        {text:"Barack Obama",label:"PER"}, {text:"Berlin",label:"LOC"}] },
+      { text: "Contact demo@example.com", expectedEntities: [{text:"demo@example.com",label:"EMAIL"}] },
+      { text: "Total: ₹೧೨೫೦", expectedEntities: [{text:"₹1250",label:"MONEY"}] }
+    ];
+    res.json(await EvaluationService.runBenchmark(samples));
+  } catch (error) { next(error); }
 });
 
 router.post("/analyze", async (req, res) => {
   const { text, confidenceThreshold = 0.5 } = req.body;
-  if (!text) return res.status(400).json({ error: "Text is required" });
+  if (typeof text !== "string" || !text.trim()) return res.status(400).json({ error: "Text is required" });
   
   try {
     const entities = await NERService.extract(text, confidenceThreshold);
     MemoryService.record(entities, "web_ui_request");
     const stmt = db.prepare("INSERT INTO analysis_history (text, entities, source_type) VALUES (?, ?, ?)");
     stmt.run(text, JSON.stringify(entities), "web_ui");
-    res.json({ entities, language: "Multilingual (Auto)", highlighted_text: text });
+    res.json({ entities, language: "English BERT + multilingual rules", highlighted_text: RegexService.normalizeText(text), model: healthService.getHealth().services.model });
   } catch (error: any) {
     logger.error("Analysis failed", "API", error);
     res.status(500).json({ error: error.message });

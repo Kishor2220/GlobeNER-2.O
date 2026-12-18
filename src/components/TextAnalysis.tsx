@@ -29,6 +29,7 @@ interface Entity {
 }
 
 interface AnalysisResult {
+  model: string;
   entities: Entity[];
   language: string;
   highlighted_text: string;
@@ -54,7 +55,7 @@ export function TextAnalysis() {
       }, {
         timeout: 30000 // 30 seconds timeout
       });
-      console.log("[TextAnalysis] API Response:", response.data);
+
       setResult(response.data || null);
     } catch (err: any) {
       console.error("[TextAnalysis] Analysis failed", err);
@@ -68,6 +69,22 @@ export function TextAnalysis() {
     }
   };
 
+  const downloadCSV = () => {
+    if (!result) return;
+    const cell = (value: unknown) => {
+      const raw = String(value);
+      const safe = /^[\s]*[=+@-]/.test(raw) ? "'" + raw : raw;
+      return '"' + safe.replaceAll('"', '""') + '"';
+    };
+    const rows = result.entities.map(e => [e.text,e.label,e.confidence,e.start,e.end].map(cell).join(","));
+    const url = URL.createObjectURL(new Blob(["\uFEFFtext,label,confidence,start,end\r\n", rows.join("\r\n")], {type:"text/csv;charset=utf-8"}));
+    const a = document.createElement("a");
+    a.download = "globener-entities.csv";
+    a.href = url;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const copyToClipboard = () => {
     navigator.clipboard.writeText(JSON.stringify(result, null, 2));
     setCopied(true);
@@ -75,10 +92,11 @@ export function TextAnalysis() {
   };
 
   const renderHighlightedText = () => {
-    if (!result) return text;
-    if (!Array.isArray(result.entities)) return text;
+    if (!result) return "";
+    if (!Array.isArray(result.entities)) return result.highlighted_text;
 
     const entities = [...result.entities].sort((a, b) => a.start - b.start);
+    const text = result.highlighted_text;
     const parts = [];
     let lastIndex = 0;
 
@@ -128,7 +146,7 @@ export function TextAnalysis() {
             <div className="h-8 w-1.5 bg-indigo-500 rounded-full shadow-[0_0_12px_rgba(99,102,241,0.6)]" />
             <h1 className="text-3xl md:text-4xl font-bold tracking-tighter text-zinc-100 uppercase">Text Intelligence</h1>
           </div>
-          <p className="text-zinc-500 text-sm md:text-base max-w-2xl font-mono uppercase tracking-widest">Multilingual Signal Extraction & Semantic Analysis</p>
+          <p className="text-zinc-500 text-sm md:text-base max-w-2xl font-mono uppercase tracking-widest">English names and places · multilingual number and pattern matching</p>
         </div>
         <div className="flex items-center gap-4 bg-[#0a0a0a]/80 backdrop-blur-2xl p-4 rounded-2xl border border-white/5 shadow-2xl shadow-black/40">
           <div className="flex flex-col px-2">
@@ -163,7 +181,7 @@ export function TextAnalysis() {
           <textarea
             className="w-full min-h-[280px] p-8 bg-transparent border-none focus:ring-0 outline-none resize-y text-zinc-100 placeholder:text-transparent text-lg leading-relaxed font-medium"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            disabled={isLoading} aria-label="Text to analyze" onChange={(e) => {setText(e.target.value); setResult(null)}}
           />
           <div className="p-6 bg-white/[0.02] border-t border-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 rounded-b-2xl">
             <div className="flex items-center gap-6 text-[10px] text-zinc-600 font-bold uppercase tracking-widest">
@@ -205,6 +223,7 @@ export function TextAnalysis() {
             <CardHeader className="border-b border-white/5 bg-white/[0.02] py-6">
               <div className="flex items-center justify-between">
                 <div>
+                  {result.model !== "OK" && <p role="alert">Model unavailable. Showing rule matches only.</p>}
                   <CardTitle className="text-lg font-bold text-zinc-100 uppercase tracking-tight">Signal Analysis</CardTitle>
                   <CardDescription className="text-xs mt-1 text-zinc-500 font-mono uppercase tracking-wider">Detected entities with semantic classification</CardDescription>
                 </div>
@@ -233,7 +252,7 @@ export function TextAnalysis() {
                     </Button>
                   </Tooltip>
                   <Tooltip content="Download CSV" position="top">
-                    <Button variant="ghost" size="icon" className="h-10 w-10 rounded-xl text-zinc-500 hover:text-zinc-100 hover:bg-white/5">
+                    <Button variant="ghost" size="icon" aria-label="Download CSV" onClick={downloadCSV} className="h-10 w-10 rounded-xl text-zinc-500 hover:text-zinc-100 hover:bg-white/5">
                       <Download className="h-4 w-4" />
                     </Button>
                   </Tooltip>

@@ -32,7 +32,7 @@ export class FileService {
         columns: false,
         skip_empty_lines: true
       });
-      const data = records.flat().filter((text: any) => typeof text === 'string' && text.length > 0);
+      const data = records.map((row: string[]) => row.join(" ")).filter((text: any) => typeof text === 'string' && text.length > 0);
       console.log(`[FileService] CSV parsed. Rows: ${data.length}`);
       return data;
     } catch (err) {

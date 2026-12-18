@@ -17,7 +17,7 @@ const app = express();
 app.use((req, res, next) => {
   res.setTimeout(CONFIG.API.REQUEST_TIMEOUT_MS, () => {
     logger.warn(`Request timed out: ${req.method} ${req.url}`, 'Server');
-    res.status(408).send('Request Timeout');
+    if (!res.writableEnded) res.destroy();
   });
   next();
 });
@@ -66,8 +66,8 @@ async function start() {
   });
 
   // 7. Start Listener
-  app.listen(CONFIG.PORT, "0.0.0.0", () => {
-    logger.info(`GlobeNER ${CONFIG.VERSION} running on http://localhost:${CONFIG.PORT}`, 'Startup');
+  app.listen(CONFIG.PORT, process.env.HOST_BIND || "127.0.0.1", () => {
+    logger.info(`GlobeNER ${CONFIG.VERSION} running on http://127.0.0.1:${CONFIG.PORT}`, 'Startup');
   });
 
   // 8. Background Model Preloading (Non-blocking)

@@ -38,7 +38,7 @@ export function ReliabilityDashboard() {
             </div>
             <div>
               <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-white">Reliability & Evaluation</h1>
-              <p className="text-zinc-400 text-sm">Model performance benchmarking, failure analysis, and trust metrics.</p>
+              <p className="text-zinc-400 text-sm">Four example texts at threshold 0.1. These scores describe this sample only.</p>
             </div>
           </div>
         </div>
@@ -48,7 +48,7 @@ export function ReliabilityDashboard() {
           className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-2"
         >
           {isEvaluating ? <Activity className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}
-          {isEvaluating ? "Running Benchmark..." : "Run Full Evaluation"}
+          {isEvaluating ? "Running Benchmark..." : "Run sample evaluation"}
         </Button>
       </div>
 
@@ -93,16 +93,16 @@ export function ReliabilityDashboard() {
             </Card>
             <Card className="bg-zinc-900/40 border-zinc-800/60 backdrop-blur-xl">
               <CardContent className="p-5 space-y-2">
-                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Rel. Accuracy</p>
-                <p className="text-3xl font-bold text-purple-400">{(results.metrics.f1 * 0.85 * 100).toFixed(1)}%</p>
-                <p className="text-xs text-zinc-400">Inferred relationship F1</p>
+                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Documents</p>
+                <p className="text-3xl font-bold text-purple-400">{results.metrics.documents}</p>
+                <p className="text-xs text-zinc-400">Sample texts</p>
               </CardContent>
             </Card>
             <Card className="bg-zinc-900/40 border-zinc-800/60 backdrop-blur-xl">
               <CardContent className="p-5 space-y-2">
-                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Anomaly FPR</p>
-                <p className="text-3xl font-bold text-amber-400">{(results.metrics.precision > 0 ? (1 - results.metrics.precision) * 0.4 * 100 : 0).toFixed(1)}%</p>
-                <p className="text-xs text-zinc-400">False positive rate</p>
+                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">False positives</p>
+                <p className="text-3xl font-bold text-amber-400">{results.metrics.falsePositives}</p>
+                <p className="text-xs text-zinc-400">Extra or mislabeled entities</p>
               </CardContent>
             </Card>
           </div>

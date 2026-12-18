@@ -1,6 +1,7 @@
 import Database from "better-sqlite3";
 
-const db = new Database("globerner_v2.db");
+import { CONFIG } from "./config";
+const db = new Database(CONFIG.DATABASE.PATH);
 
 // Initialize Database Schema
 db.exec(`

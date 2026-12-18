@@ -1,41 +1,34 @@
-import { pipeline, env } from '@xenova/transformers';
-import path from 'path';
-import fs from 'fs';
+import { createHash } from 'node:crypto';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { mkdir, rename, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import { CONFIG } from '../server/config';
 
-/**
- * Helper script to download the NER model for offline use.
- * Run this while online to populate the models/ directory.
- */
-async function downloadModel() {
-  const MODEL_NAME = 'Xenova/bert-base-NER';
-  const OUTPUT_DIR = path.resolve(process.cwd(), 'models/bert-base-NER');
+const revision = '8e892123e8b7c2c0c2bd1dcb598b7d244c4e53aa';
+const digest = 'caaee70a5518ec7f9e46e5308fcc9263a8c227703a9ce46cf61c69a552349648';
+const file = 'onnx/model_quantized.onnx';
+const target = path.resolve(CONFIG.MODEL.CACHE_DIR, CONFIG.MODEL.NAME, file);
 
-  console.log(`[Download] Starting download for ${MODEL_NAME}...`);
-  console.log(`[Download] Target directory: ${OUTPUT_DIR}`);
-
-  // Ensure output directory exists
-  if (!fs.existsSync(OUTPUT_DIR)) {
-    fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-  }
-
-  // Configure environment to use the specific directory
-  env.localModelPath = path.resolve(process.cwd(), 'models');
-  env.allowRemoteModels = true;
-
-  try {
-    // Pipeline will download the model if not found in cache
-    // We specify cache_dir to ensure it goes where we want it
-    await pipeline('token-classification', MODEL_NAME, {
-      quantized: true,
-      cache_dir: path.resolve(process.cwd(), 'models')
-    });
-
-    console.log(`[Download] Model ${MODEL_NAME} downloaded successfully.`);
-    console.log(`[Download] You can now run the application in offline mode.`);
-  } catch (error) {
-    console.error(`[Download] Error downloading model:`, error);
-    process.exit(1);
-  }
+async function checksum(filename: string) {
+  const hash = createHash('sha256');
+  for await (const bytes of createReadStream(filename)) hash.update(bytes);
+  return hash.digest('hex');
 }
 
-downloadModel();
+if (await checksum(target).catch(() => '') !== digest) {
+  const temp = target + '.download-' + process.pid;
+  await mkdir(path.dirname(target), {recursive: true});
+  try {
+    console.log('Downloading quantized BERT model (104 MiB)...');
+    const response = await fetch('https://huggingface.co/' + CONFIG.MODEL.NAME + '/resolve/' + revision + '/' + file,
+      {signal: AbortSignal.timeout(600000)});
+    if (!response.ok || !response.body) throw Error('Download failed: HTTP ' + response.status);
+    await pipeline(response.body as any, createWriteStream(temp, {flags:'wx'}));
+    if (await checksum(temp) !== digest) throw Error('Model checksum mismatch. Please retry.');
+    await rename(temp, target);
+  } finally {
+    await rm(temp, {force:true});
+  }
+}
+console.log('Verified model SHA-256:', digest);

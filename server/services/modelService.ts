@@ -69,7 +69,7 @@ export class ModelService {
       });
       
       const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error(`Model load timeout after ${CONFIG.MODEL.TIMEOUT_MS}ms`)), CONFIG.MODEL.TIMEOUT_MS)
+        setTimeout(() => reject(new Error(`Model load timeout after ${CONFIG.MODEL.TIMEOUT_MS}ms`)), CONFIG.MODEL.TIMEOUT_MS).unref()
       );
       
       const result = await Promise.race([loadPromise, timeoutPromise]);

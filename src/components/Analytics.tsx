@@ -55,7 +55,7 @@ export function Analytics() {
       const response = await axios.get("/api/analytics", { timeout: 30000 });
       return response.data || {};
     },
-    staleTime: 30000,
+    staleTime: 0,
   });
 
   const { data: alertsData } = useQuery({
@@ -64,7 +64,7 @@ export function Analytics() {
       const response = await axios.get(`/api/alerts?severity=${alertFilter}`, { timeout: 30000 });
       return Array.isArray(response.data) ? response.data : [];
     },
-    staleTime: 30000,
+    staleTime: 0,
   });
 
   const { data: behaviorDataArray } = useQuery({
@@ -73,7 +73,7 @@ export function Analytics() {
       const response = await axios.get("/api/behavior", { timeout: 30000 });
       return Array.isArray(response.data) ? response.data : [];
     },
-    staleTime: 30000,
+    staleTime: 0,
   });
 
   const data = analyticsData;

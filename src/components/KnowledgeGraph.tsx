@@ -28,7 +28,7 @@ export function KnowledgeGraph() {
       }
       return { nodes: [], links: [] };
     },
-    staleTime: 30000,
+    staleTime: 0,
   });
 
   const data = graphData;

@@ -1,0 +1,37 @@
+name: Verify GlobeNER
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Windows setup and smoke tests
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: call Start-GlobeNER.cmd --check
+      - name: Linux setup and smoke tests
+        if: runner.os == 'Linux'
+        run: |
+          npm ci
+          npm run download:model
+          npm run build
+          npm run test:offline
+          npm test
+      - run: npm run lint
+      - name: Test the production interface with Chrome
+        if: runner.os == 'Linux'
+        run: |
+          python -m venv .testenv
+          .testenv/bin/python -m pip install playwright==1.51.0
+          .testenv/bin/python tests/ui_smoke.py
