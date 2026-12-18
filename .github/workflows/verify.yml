@@ -3,7 +3,29 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: local_models/Xenova/bert-base-NER/onnx
+          key: bert-base-ner-caaee70a5518ec7f
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run download:model
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checked-weights
+          path: local_models/Xenova/bert-base-NER/onnx/model_quantized.onnx
+          retention-days: 1
+          compression-level: 0
   verify:
+    needs: model
     strategy:
       fail-fast: false
       matrix:
@@ -11,11 +33,15 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-weights
+          path: local_models/Xenova/bert-base-NER/onnx
       - name: Windows setup and smoke tests
         if: runner.os == 'Windows'
         shell: cmd

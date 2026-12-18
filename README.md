@@ -1,92 +1,59 @@
-# GlobeNER 2.0: Enterprise-Grade Multilingual Intelligence Platform
+# GlobeNER 2.0
 
-GlobeNER 2.0 is a high-performance, privacy-focused text intelligence system designed for high-precision Named Entity Recognition (NER), relationship mapping, and knowledge graph visualization. It combines state-of-the-art local transformer models with a production-grade regex validation engine.
+[![Verify GlobeNER](https://github.com/Kishor2220/GlobeNER-2.O/actions/workflows/verify.yml/badge.svg)](https://github.com/Kishor2220/GlobeNER-2.O/actions/workflows/verify.yml)
 
-## 🚀 Core Architecture
+A local named entity recognition project from my AI and machine learning internship at Capulus Technologies. Paste a paragraph or upload a file to extract and highlight names, places, organizations, dates, times, email addresses and amounts. Explore which entities appear together in the analytics and knowledge graph tabs.
 
-- **Hybrid Intelligence Engine**:
-  - **Contextual Model**: `Xenova/bert-base-NER` (Local Transformers) for PER, ORG, and LOC detection.
-  - **Validation Layer**: Production-grade Regex Engine for global formats of MONEY, PHONE, DATE, TIME, and EMAIL.
-- **Stability Architecture**:
-  - **Non-Blocking Boot**: Instant server start with background model preloading.
-  - **Health Monitoring**: Real-time service status tracking (Database, Model, Analytics, Memory).
-  - **Centralized Governance**: Unified configuration and structured logging.
-- **Backend**: Node.js (Express) with local inference (no external API calls for NER).
-- **Frontend**: React (Vite) with a high-density "Technical Dashboard" aesthetic, Recharts, and Knowledge Graph visualization.
-- **Database**: SQLite (Better-SQLite3) for persistent memory, analytics, and relationship tracking.
+## Start on Windows
 
-## ✨ Key Features
+1. Install [Node.js 22 or 24 x64](https://nodejs.org/en/download) with npm.
+2. [Download the project ZIP](https://github.com/Kishor2220/GlobeNER-2.O/archive/refs/heads/main.zip) and **extract all** to a new folder. Keep your older project folder if it contains a database.
+3. Double-click **Start-GlobeNER.cmd**. First setup requires internet for npm and a 104 MiB model download. It checks the model SHA-256, builds the interface and runs tests. Reopening the launcher uses installed files offline.
+4. Open [127.0.0.1:3000](http://127.0.0.1:3000) if the browser does not start. Click **Open demo** with the prefilled fields. Keep the console open. Press Ctrl+C to stop.
 
-- **Global Entity Detection**:
-  - **MONEY**: Supports 15+ currency symbols, ISO codes, and financial suffixes (Lakh, Crore, Million).
-  - **PHONE**: Detects international and local formats with strict digit length validation (7-15 digits).
-  - **DATE/TIME**: Supports ISO 8601, numeric formats, and multilingual numerals (Hindi, Kannada, Arabic-Indic, etc.).
-- **Multilingual Support**: Unicode digit normalization and global format detection for high accuracy across Indic and international languages.
-- **Knowledge Graph**: Real-time visualization of entity relationships and co-occurrence trends.
-- **Reliability Dashboard**: Built-in monitoring for service health, memory usage, and extraction performance.
-- **Batch & File Processing**: Scalable analysis for .txt, .csv, and .json documents.
+After pulling new code use `Start-GlobeNER.cmd --setup` in a terminal. For a clean installation check without opening the app, run `Start-GlobeNER.cmd --check`. In PowerShell prefix the filename with `.\`.
 
-## 🛠️ Setup Instructions
+## Demo walkthrough
 
-1. **Environment Variables**:
-   Copy `.env.example` to `.env` and configure your settings:
-   ```bash
-   cp .env.example .env
-   ```
-   *Note: `GEMINI_API_KEY` is currently optional and reserved for future advanced reasoning features.*
+Paste this into **Text Analysis** and click **Extract Signals**.
 
-2. **Installation**:
-   ```bash
-   npm install
-   ```
+> Barack Obama visited Berlin. Apple Inc. opened a store in Mumbai. Contact demo@example.com on 15 Aug 2023 at 10:30 AM. Total: ₹೧೨೫೦.
 
-3. **Pre-download Intelligence Model**:
-   This step ensures the local transformer model is cached for offline use:
-   ```bash
-   npm run download:model
-   ```
+- Inspect the highlighted text and export CSV. The last amount uses Kannada digits and is normalized to ₹1250.
+- In **Batch Upload**, choose a small TXT, CSV, JSON or text-based PDF. Scanned images require OCR elsewhere.
+- Open **Analytics** and **Knowledge Graph**. A link shows co-occurrence within a document. It does not establish a real-world relationship.
+- **Evaluation** runs four example texts. The scores only describe these examples. **System status** checks local services.
 
-4. **Development**:
-   ```bash
-   npm run dev
-   ```
+## Developer setup
 
-5. **Production Build**:
-   ```bash
-   npm run build
-   npm start
-   ```
+From the project root, with Node.js 22 or 24 and npm:
 
-## 📡 API Usage
-
-### Health Check
-`GET /health`
-Returns the real-time status of all intelligence services.
-
-### Analyze Text
-`POST /api/analyze`
-```json
-{
-  "text": "The transaction of ₹5,00,000 was processed on 15 Aug 2023.",
-  "confidenceThreshold": 0.5
-}
+```sh
+npm ci
+npm run download:model
+npm run lint
+npm run build
+npm run test:offline
+npm test
+npm start
 ```
 
-### Batch Extraction
-`POST /api/batch-extract`
-```json
-{
-  "texts": ["Text 1", "Text 2"],
-  "threshold": 0.5
-}
-```
+Use `npm run dev` for development with Vite. No API key is needed. The Express server serves the production build and API on the same port. Tests use in-memory SQLite. The optional browser test in `tests/ui_smoke.py` requires Python, Playwright and Chrome. See the [verification workflow](.github/workflows/verify.yml).
 
-## 🛡️ Reliability & Security
+## What runs locally
 
-- **Local Inference**: All NER processing happens on your infrastructure. No text data is sent to external APIs for extraction.
-- **Request Timeouts**: 5-second API timeout protection.
-- **Memory Safety**: Enforced batch limits and structured resource management.
-- **Error Boundaries**: Multi-level React Error Boundaries to prevent UI crashes.
+- React + TypeScript, Express, SQLite and Transformers.js. The [quantized BERT model](https://huggingface.co/Xenova/bert-base-NER) focuses on English people, organizations and locations. Pattern rules support multiple numeral systems including Kannada and Devanagari. Native-script name recognition is limited. Review predictions, especially unfamiliar names.
+- Model weights go in `local_models/Xenova/bert-base-NER/onnx`. The app disables remote inference. If the model host rate-limits setup, let it retry. After repeated failures, run the launcher later. Verify that [health](http://127.0.0.1:3000/health) shows model OK.
+- Use short examples. The model has a limited token window. Long documents may lose later model predictions. Highlights and offsets refer to normalized text.
+- The prefilled login is a **simulation**. There is no server-side authentication. Use synthetic examples on your own machine. Analyzed text and results stay in `globerner_v2.db` across restarts and logout. Keep it private and do not expose the server to the internet.
 
-## 📜 License
-Apache-2.0
+## Local API
+
+| Endpoint | Input or output |
+| --- | --- |
+| GET /health | Model and database status |
+| POST /api/analyze | JSON with text and optional confidenceThreshold (0–1) |
+| POST /api/batch-extract | JSON with texts (up to 50) and optional threshold |
+| POST /api/upload | Multipart file field named file |
+| GET /api/analytics | Recent document totals, rankings and graph |
+| POST /api/evaluate | Built-in sample evaluation |
