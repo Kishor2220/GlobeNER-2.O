@@ -53,6 +53,11 @@ try {
   assert.equal(report.total_processed,6);
   assert(report.relationships.nodes.length && report.relationships.links.length);
   assert((await api('alerts')).length && (await api('behavior')).length);
+  const indic=await api('analyze',{text:'Narendra Modi visited New Delhi.',confidenceThreshold:0});
+  assert(indic.entities.some((e:any)=>e.label==='PER' && e.text==='Narendra Modi'));
+  assert(indic.entities.some((e:any)=>e.label==='LOC' && e.text==='New Delhi'));
+  const repeated=await api('analyze',{text:'London is a city. London hosted the event.'});
+  assert.deepEqual(repeated.entities.filter((e:any)=>e.text==='London').map((e:any)=>e.start),[0,18]);
   const evaluation=await api('evaluate',{dataset:[]});
   assert.equal(evaluation.metrics.documents,4);
   assert(Number.isFinite(evaluation.metrics.f1));

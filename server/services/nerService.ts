@@ -38,8 +38,8 @@ export class NERService {
           const classifier = await ModelService.getInstance();
           if (!classifier) return [];
           const modelOutput = await classifier(normalizedText, {
-            aggregation_strategy: 'simple',
-            ignore_labels: ['O']
+            // Keep outside words to locate repeated tokens and preserve boundaries.
+            ignore_labels: []
           });
 
           // Map & Aggregate Model Entities
@@ -143,90 +143,45 @@ export class NERService {
     }
   }
 
-  private static aggregateEntities(rawEntities: any[], text: string) {
-    if (!rawEntities || rawEntities.length === 0) return [];
-
-    // If the pipeline already aggregated them (e.g., using aggregation_strategy: 'simple')
-    if (rawEntities[0].entity_group) {
-      return rawEntities.map(e => ({
-        text: e.word.trim(),
-        label: e.entity_group,
-        confidence: e.score,
-        start: e.start !== undefined ? e.start : text.indexOf(e.word.trim()),
-        end: e.end !== undefined ? e.end : text.indexOf(e.word.trim()) + e.word.trim().length
-      }));
-    }
-
-    const aggregated: any[] = [];
-    let currentEntity: any = null;
-
-    for (const token of rawEntities) {
-      if (!token.entity) continue;
-      
-      const entityType = token.entity.replace(/^[BI]-/, '');
-      const isStart = token.entity.startsWith('B-');
-      
-      if (currentEntity && (isStart || currentEntity.label !== entityType ||
-          token.index !== currentEntity.tokens.at(-1).index + 1)) {
-        // Push previous entity
-        aggregated.push(currentEntity);
-        currentEntity = null;
+  private static aggregateEntities(tokens: any[], text: string) {
+    // Transformers.js 2 returns WordPiece indices but no character offsets.
+    // Align every token, including O, before merging neighboring BIO labels.
+    const entities: {text:string; label:string; confidence:number; start:number; end:number}[] = [];
+    let cursor = 0;
+    let previousIndex = -1;
+    let pieces = 0;
+    for (const token of tokens) {
+      const continuation = token.word.startsWith("##");
+      const word = token.word.replace(/^##/, "");
+      const start = word ? text.indexOf(word, cursor) : -1;
+      if (start < 0) {
+        pieces = 0;
+        continue;
       }
-
-      if (isStart || !currentEntity) {
-        // Start new entity
-        currentEntity = {
-          text: token.word,
-          label: entityType,
-          confidence: token.score,
-          start: -1,
-          end: -1,
-          tokens: [token]
-        };
-      } else if (currentEntity && currentEntity.label === entityType) {
-        // Append to current entity
-        if (token.word.startsWith('##')) {
-          currentEntity.text += token.word.substring(2);
-        } else {
-          currentEntity.text += " " + token.word;
-        }
-        currentEntity.confidence = (currentEntity.confidence * currentEntity.tokens.length + token.score) / (currentEntity.tokens.length + 1);
-        currentEntity.tokens.push(token);
+      const end = start + word.length;
+      const previous = entities.at(-1);
+      const label = token.entity.replace(/^[BI]-/, "");
+      const adjacent = previousIndex + 1 === token.index && pieces > 0;
+      const extendsWord = continuation && start === cursor;
+      const extendsName = token.entity.startsWith("I-") && label === previous?.label
+        && !text.slice(cursor, start).trim();
+      cursor = end;
+      previousIndex = token.index;
+      if (previous && adjacent && (extendsWord || extendsName)) {
+        // A continuation inherits the first piece's class even if BERT
+        // restarts the BIO tag in the middle of the word.
+        previous.end = end;
+        previous.text = text.slice(previous.start, end);
+        const score = label === previous.label ? token.score : 0;
+        previous.confidence = (previous.confidence * pieces + score) / (pieces + 1);
+        pieces++;
+      } else if (label !== "O" && !continuation) {
+        entities.push({text: word, label, start, end, confidence: token.score});
+        pieces = 1;
+      } else {
+        pieces = 0;
       }
     }
-    if (currentEntity) {
-      aggregated.push(currentEntity);
-    }
-
-    // Now find offsets in original text
-    let lastIndex = 0;
-    return aggregated.map(entity => {
-      let start = -1;
-      let end = -1;
-      
-      const firstToken = entity.tokens[0].word.replace(/^##/, '');
-      const startIdx = text.indexOf(firstToken, lastIndex);
-      
-      if (startIdx !== -1) {
-        start = startIdx;
-        let currentSearchIdx = start + firstToken.length;
-        for (let i = 1; i < entity.tokens.length; i++) {
-          const tokenText = entity.tokens[i].word.replace(/^##/, '');
-          const tokenIdx = text.indexOf(tokenText, currentSearchIdx);
-          if (tokenIdx !== -1) {
-            currentSearchIdx = tokenIdx + tokenText.length;
-          }
-        }
-        end = currentSearchIdx;
-        
-        entity.text = text.substring(start, end);
-        entity.start = start;
-        entity.end = end;
-        lastIndex = end;
-      }
-      
-      delete entity.tokens;
-      return entity;
-    }).filter(e => e.start !== -1);
+    return entities;
   }
 }

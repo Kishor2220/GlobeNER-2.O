@@ -79,7 +79,8 @@ export class MoneyRegexEngine {
         let match;
         pattern.lastIndex = 0;
         while ((match = pattern.exec(text)) !== null) {
-          const matchedText = match[0];
+          const matchedText = match[0].trim();
+          const start = match.index + match[0].indexOf(matchedText);
           const normalized = this.normalize(matchedText);
           
           if (normalized) {
@@ -89,8 +90,8 @@ export class MoneyRegexEngine {
               amount_numeric: normalized.amount,
               currency: normalized.currency,
               confidence: 0.95,
-              start: match.index,
-              end: match.index + matchedText.length,
+              start,
+              end: start + matchedText.length,
               method: "regex"
             });
           }
