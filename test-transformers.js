@@ -1,16 +1,4 @@
-import { pipeline, env } from '@xenova/transformers';
-
-env.localModelPath = './local_models';
-env.cacheDir = './local_models';
-
-async function test() {
-  try {
-    const extractor = await pipeline('token-classification', 'Xenova/bert-base-multilingual-cased-ner-hrl');
-    const out = await extractor('I went to San Francisco and met Christopher.', { ignore_labels: [] });
-    console.log(out);
-  } catch (e) {
-    console.error(e);
-  }
-}
-
-test();
+// Use the same verified model and offline checks as the application.
+import { spawnSync } from 'node:child_process';
+const run = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/test_offline.ts'], { stdio: 'inherit' });
+process.exitCode = run.status ?? 1;

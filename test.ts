@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 async function runTests() {
-  const baseUrl = 'http://localhost:3000';
+  const baseUrl = `http://127.0.0.1:${process.env.PORT || 3000}`;
   
   try {
     console.log("Testing Entity Extraction Pipeline...");
@@ -42,11 +42,12 @@ async function runTests() {
     console.log("- Top Entities:", rankingRes.data?.length);
     
     console.log("\nFetching Activity Timeline...");
-    const timelineRes = await axios.get(`${baseUrl}/api/activity/timeline`);
-    console.log("- Timeline Days:", timelineRes.data?.length);
+    if (!Array.isArray(data.activity?.timeline)) throw new Error("Missing analytics timeline");
+    console.log("- Timeline Days:", data.activity.timeline.length);
 
     
   } catch (e: any) {
+    process.exitCode = 1;
     console.error("Test failed:", e.message);
     if (e.response) {
       console.error(e.response.data);
