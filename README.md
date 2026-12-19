@@ -4,6 +4,16 @@
 
 A local named entity recognition project from my AI and machine learning internship at Capulus Technologies. Paste a paragraph or upload a file to extract and highlight names, places, organizations, dates, times, email addresses and amounts. Explore which entities appear together in the analytics and knowledge graph tabs.
 
+## Project at a glance
+
+**Input → local inference and pattern rules → SQLite → analytics and entity co-occurrence graph.**
+
+- A quantized English BERT named entity recognition model extracts people, places and organizations; deterministic rules complement it for structured fields and numeral scripts.
+- Document highlights preserve normalized text offsets, while the graph shows which entities co-occur rather than inferring causal relationships.
+- The verification workflow checks the model download and runs setup, lint, build and offline tests on supported environments. Built-in evaluation covers four examples only; it is not a broad multilingual benchmark.
+
+[Portfolio project](https://kishor2220.github.io/#projects) · [Verification workflow](.github/workflows/verify.yml) · [Demo walkthrough below](#demo-walkthrough)
+
 ## Start on Windows
 
 1. Install [Node.js 22 or 24 x64](https://nodejs.org/en/download) with npm.
